@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doll Restoration</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght=400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 10px;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            font-family: 'Fredoka', sans-serif;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 100vh; color: #f1f5f9;
+            overflow-x: hidden; user-select: none;
+        }
+
+        /* CABINET WORKSTATION */
+        .hospital-desk {
+            background: #1e1b4b;
+            border: 6px solid #818cf8;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.5), inset 0 0 30px rgba(255,255,255,0.05);
+            border-radius: 32px; width: 100%; max-width: 420px;
+            padding: 22px; display: flex; flex-direction: column; gap: 16px;
+        }
+
+        /* LED STATUS MONITOR */
+        .clinic-monitor {
+            background: #0f172a; border: 2px solid #4338ca; border-radius: 18px;
+            padding: 14px; text-align: center; min-height: 80px;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        .monitor-task { font-size: 0.95rem; font-weight: bold; color: #a5b4fc; line-height: 1.4; }
+        .monitor-sub { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; color: #6366f1; margin-top: 4px; letter-spacing: 1px; }
+
+        /* VISUAL WORKSPACE BAY */
+        .display-bay {
+            background: #312e81; border-radius: 24px; height: 210px;
+            display: flex; justify-content: center; align-items: center;
+            position: relative; overflow: hidden; border: 2px solid #4338ca;
+        }
+        
+        .doll-canvas {
+            width: 110px; height: 110px; object-fit: contain;
+            filter: drop-shadow(0 8px 16px rgba(0,0,0,0.4));
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 2; position: relative;
+        }
+
+        /* LAYER ANIMASI MINI-GAME */
+        .damage-glitch {
+            position: absolute; width: 28px; height: 28px;
+            background: rgba(239, 68, 68, 0.5); border: 2px dashed #ef4444;
+            border-radius: 50%; cursor: pointer; display: block;
+            animation: pulseGlow 0.8s infinite alternate; z-index: 5;
+            top: 55%; left: 51%;
+        }
+        .needle-tool {
+            position: absolute; font-size: 2.8rem; pointer-events: none;
+            display: none; z-index: 6; top: 35%; left: 45%;
+        }
+        .stitching-active { display: block; animation: needlePoke 0.15s ease infinite; }
+
+        .foam-cloud {
+            position: absolute; font-size: 4rem; pointer-events: none;
+            display: none; z-index: 4; opacity: 0.9;
+        }
+        .washing-active { display: block; animation: foamSpin 0.4s linear infinite; }
+
+        .wood-shelf {
+            position: absolute; width: 85%; height: 16px; background: #ea580c;
+            border: 2px solid #9a3412; bottom: -30px; border-radius: 6px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3); z-index: 1;
+            transition: bottom 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .shelf-visible { bottom: 45px; }
+        .doll-on-shelf { transform: translateY(-30px) scale(0.9); }
+
+        /* HUD MEKANIK MINI-GAME RUMIT (TIMING BAR & DECAY BAR) */
+        .minigame-hud {
+            display: none; width: 100%; background: #0f172a; border: 2px solid #4338ca;
+            border-radius: 12px; padding: 10px; position: relative;
+        }
+        
+        /* Bar Khusus QTE Menjahit */
+        .qte-track {
+            width: 100%; height: 20px; background: #1e293b; border-radius: 6px;
+            position: relative; overflow: hidden; display: none;
+        }
+        .qte-zone {
+            position: absolute; width: 20%; height: 100%; background: #10b981; left: 40%;
+            box-shadow: 0 0 10px #10b981;
+        }
+        .qte-pointer {
+            position: absolute; width: 6px; height: 100%; background: #ffffff; left: 0%;
+            box-shadow: 0 0 8px #fff;
+        }
+
+        /* Bar Umum Progress */
+        .bar-container {
+            width: 100%; background: #334155; height: 12px; border-radius: 6px;
+            overflow: hidden; display: none; margin-top: 5px;
+        }
+        .bar-fill { width: 0%; height: 100%; background: #3b82f6; transition: width 0.1s ease; }
+
+        /* OPERASIONAL DECK TOMBOL */
+        .action-deck { display: flex; flex-direction: column; gap: 10px; }
+        .tool-btn {
+            background: #475569; color: white; border: none;
+            border-bottom: 4px solid #334155; padding: 14px;
+            font-size: 0.95rem; font-weight: bold; border-radius: 14px;
+            cursor: pointer; font-family: inherit; transition: all 0.05s;
+            display: none; align-items: center; justify-content: center; gap: 8px;
+        }
+        .tool-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+        .tool-btn.active-pulse { background: #6366f1; border-color: #4338ca; display: flex; }
+        .tool-btn.success-pulse { background: #10b981; border-color: #059669; display: flex; }
+
+        /* POPUP SELEMBAR MEMO */
+        .letter-scroll {
+            display: none; background: #fffbeb; border: 3px dashed #ea580c;
+            border-radius: 24px; padding: 20px; color: #431407;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.5); animation: paperPop 0.4s ease forwards;
+        }
+        .scroll-text {
+            font-size: 0.88rem; line-height: 1.6; font-weight: bold;
+            white-space: pre-line; max-height: 200px; overflow-y: auto; padding-right: 4px;
+        }
+
+        /* ANIMASI MECHANICS */
+        @keyframes pulseGlow { from { transform: scale(0.9); opacity: 0.5; } to { transform: scale(1.2); opacity: 1; } }
+        @keyframes paperPop { from { transform: scale(0.93); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes needlePoke { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(16px); } }
+        @keyframes foamSpin { 0% { transform: scale(1) rotate(0deg); } 100% { transform: scale(1) rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="hospital-desk">
+        <div class="clinic-monitor">
+            <div class="monitor-task" id="statusTask">🔍 Look for the torn body parts flashing red on the old doll!</div>
+            <div class="monitor-sub" id="statusSub">ADVANCED MINI-GAME RESTORASI v3.5</div>
+        </div>
+
+        <div class="display-bay" id="displayBay">
+            <div class="wood-shelf" id="shelfVisual"></div>
+            <div class="needle-tool" id="needleAsset">🪡</div>
+            <div class="foam-cloud" id="foamAsset">🫧</div>
+            <div class="damage-glitch" id="damagePoint" onclick="findDamage()"></div>
+            <img src="https://openmoji.org/data/color/svg/1F4E6.svg" class="doll-canvas" id="dollImg" alt="Doll">
+        </div>
+
+        <div class="minigame-hud" id="hudBox">
+            <div class="qte-track" id="qteTrack">
+                <div class="qte-zone"></div>
+                <div class="qte-pointer" id="qtePointer"></div>
+            </div>
+            <div class="bar-container" id="barBox">
+                <div class="bar-fill" id="barFill"></div>
+            </div>
+        </div>
+
+        <div class="letter-scroll" id="letterScroll">
+            <div style="font-size: 0.72rem; color: #c2410c; text-align: center; border-bottom: 1px solid #fed7aa; margin-bottom: 8px; padding-bottom: 4px; font-weight: bold;">
+                💌 TOUCHING NOTES BEHIND THE SHOP SHELVES
+            </div>
+            <div class="scroll-text" id="scrollText">Reading manual ink scribbles...</div>
+            <button class="tool-btn" style="display: block; width: 100%; margin-top: 14px; background: #312e81;" onclick="location.reload()">🔄</button>
+        </div>
+
+        <div class="action-deck" id="actionDeck">
+            <button class="tool-btn" id="btnStitch" onclick="tryStitchHit()">Tusuk Jarum Tepat Di Zona Hijau! 🪡</button>
+            <button class="tool-btn" id="btnClean" onclick="tryCleanScrub()">SCRUB QUICKLY! Don't Let the Bar Drop! 🧼</button>
+            <button class="tool-btn" id="btnShelf" onclick="shelfProcess()">👉 PUSHED: STORE ON GLASS SHELVES</button>
+            <button class="tool-btn" id="btnInvoice" onclick="finishInvoice()">👈 PUSHED BACK: RECEIVE GOLD COINS & MEMOS</button>
+        </div>
+    </div>
+
+    <script>
+        let game = { step: 0, stitchProgress: 0, cleanProgress: 0 };
+        let qte = { pointerLeft: 0, speed: 3, direction: 1, timerId: null };
+        let washDecayTimer = null;
+        
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Munculkan boneka lama lusuh dari paket box
+        setTimeout(() => {
+            document.getElementById('dollImg').src = "https://openmoji.org/data/color/svg/1F43B.svg";
+            document.getElementById('dollImg').style.filter = "grayscale(70%) sepia(35%) brightness(80%)";
+        }, 500);
+
+        function playSound(freq, type="sine", duration=0.1) {
+            if(!audioCtx) return;
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // TAHAP 1: DETEKSI TITIK RUSAK
+        function findDamage() {
+            if (game.step !== 0) return;
+            game.step = 1;
+
+            playSound(587, "sine", 0.15);
+            document.getElementById('damagePoint').style.display = 'none';
+            
+            // Aktifkan Kontainer HUD Mini-game
+            document.getElementById('hudBox').style.display = 'block';
+            document.getElementById('qteTrack').style.display = 'block';
+            document.getElementById('barBox').style.display = 'block';
+            document.getElementById('barFill').style.backgroundColor = "#6366f1";
+
+            document.getElementById('statusTask').innerText = "🪡 RUMIT: Tekan tombol tepat saat garis putih berada di Zona Hijau (40% - 60%)!";
+            document.getElementById('btnStitch').classList.add('active-pulse');
+
+            // Mulai loop pergerakan garis putih QTE jahit cepat
+            startQTELoop();
+        }
+
+        // ENGINE LOOP GARIS PUTIH QTE JAHIT
+        function startQTELoop() {
+            qte.timerId = setInterval(() => {
+                qte.pointerLeft += qte.speed * qte.direction;
+                if (qte.pointerLeft >= 98) { qte.pointerLeft = 98; qte.direction = -1; }
+                if (qte.pointerLeft <= 0) { qte.pointerLeft = 0; qte.direction = 1; }
+                document.getElementById('qtePointer').style.left = qte.pointerLeft + '%';
+            }, 16);
+        }
+
+        // EKSEKUSI KLIK JAHIT: CEK APAKAH TEPAT DI ZONA HIJAU
+        function tryStitchHit() {
+            if (game.step !== 1) return;
+
+            // Zona hijau berada di koordinat tengah: 40% sampai 60%
+            if (qte.pointerLeft >= 40 && qte.pointerLeft <= 60) {
+                // Berhasil hit hijau!
+                game.stitchProgress += 25;
+                playSound(523, "triangle", 0.08);
+                setTimeout(() => playSound(659, "triangle", 0.08), 50);
+
+                // Efek animasi jarum menusuk menusuk
+                let needle = document.getElementById('needleAsset');
+                needle.classList.add('stitching-active');
+                setTimeout(() => needle.classList.remove('stitching-active'), 150);
+
+                document.getElementById('barFill').style.width = game.stitchProgress + "%";
+            } else {
+                // Gagal/Meleset luar zona hijau!
+                playSound(150, "sawtooth", 0.25); // Suara eror buzzer
+                game.stitchProgress -= 15; // Hukuman: progress berkurang!
+                if (game.stitchProgress < 0) game.stitchProgress = 0;
+                document.getElementById('barFill').style.width = game.stitchProgress + "%";
+            }
+
+            // Cek Kemenangan Fase Jahit
+            if (game.stitchProgress >= 100) {
+                clearInterval(qte.timerId); // Stop pergerakan QTE
+                game.step = 2;
+
+                document.getElementById('qteTrack').style.display = 'none';
+                document.getElementById('barFill').style.width = "0%";
+                document.getElementById('barFill').style.backgroundColor = "#06b6d4";
+                document.getElementById('btnStitch').classList.remove('active-pulse');
+
+                document.getElementById('statusTask').innerText = "🧼 COMPLICATED: Scrub/click the wash button as quickly as possible! If you stop, the soap suds will slide down!";
+                document.getElementById('btnClean').classList.add('active-pulse');
+
+                // Aktifkan sistem penurunan nilai otomatis (Decay) untuk cuci gosok rumit
+                startWashingDecayEngine();
+            }
+        }
+
+        // ENGINE DECAY: NILAI BERSIH AKAN MEROSOT TURUN SETIAP 200MS
+        function startWashingDecayEngine() {
+            washDecayTimer = setInterval(() => {
+                if (game.step === 2 && game.cleanProgress > 0) {
+                    game.cleanProgress -= 2; // Berkurang otomatis secara konstan
+                    if (game.cleanProgress < 0) game.cleanProgress = 0;
+                    document.getElementById('barFill').style.width = game.cleanProgress + "%";
+                }
+            }, 150);
+        }
+
+        // EKSEKUSI KLIK CUCI GOSOK CEPAT
+        function tryCleanScrub() {
+            if (game.step !== 2) return;
+
+            game.cleanProgress += 12; // Tambahan nilai saat diketuk cepat
+            playSound(900 + Math.random()*200, "sine", 0.04); // Suara desisan busa air sabun
+
+            // Efek awan busa memutar muncul di depan boneka
+            let foam = document.getElementById('foamAsset');
+            foam.classList.add('washing-active');
+            setTimeout(() => { if(game.step === 2) foam.classList.remove('washing-active'); }, 150);
+
+            if (game.cleanProgress > 100) game.cleanProgress = 100;
+            document.getElementById('barFill').style.width = game.cleanProgress + "%";
+
+            // Cek Kemenangan Fase Cuci Gosok
+            if (game.cleanProgress >= 100) {
+                clearInterval(washDecayTimer); // Hentikan siklus penurunan nilai otomatis
+                game.step = 3;
+
+                foam.classList.remove('washing-active');
+                document.getElementById('hudBox').style.display = 'none';
+                document.getElementById('btnClean').classList.remove('active-pulse');
+
+                // Sihir Restorasi Selesai: Filter abu-abu hilang, boneka jadi Beruang Teddy Cantik Baru Berpita
+                document.getElementById('dollImg').src = "https://openmoji.org/data/color/svg/1F9F8.svg";
+                document.getElementById('dollImg').style.filter = "none";
+
+                document.getElementById('statusTask').innerText = "✨ Hard work pays off! The doll glows with fragrance. Slide the doll to display it on the glass shelf.";
+                document.getElementById('btnShelf').classList.add('success-pulse');
+            }
+        }
+
+        // TAHAP 4: ANIMASI MENORONG DI RAK
+        function shelfProcess() {
+            if (game.step !== 3) return;
+            game.step = 4;
+
+            playSound(440, "sine", 0.1);
+            document.getElementById('btnShelf').classList.remove('success-pulse');
+            document.getElementById('statusTask').innerText = "Menyorong boneka naik ke dalam etalase lemari kaca...";
+
+            // Papan kayu rak meluncur masuk dari bawah
+            document.getElementById('shelfVisual').classList.add('shelf-visible');
+            // Boneka naik bersandar dengan rapi di rak pajangan toko
+            document.getElementById('dollImg').classList.add('doll-on-shelf');
+
+            setTimeout(() => {
+                // Gambar tengah berganti jadi Koin Berkilau Tanda Terima Kasih Pelanggan
+                document.getElementById('dollImg').src = "https://openmoji.org/data/color/svg/1F496.svg";
+                document.getElementById('dollImg').classList.remove('doll-on-shelf');
+                document.getElementById('shelfVisual').classList.remove('shelf-visible');
+
+                document.getElementById('statusTask').innerText = "The teddy bear was a success on luxurious display! The customers were very moved, so they PUSHED BACK the gold coins along with the roll of paper.";
+                document.getElementById('btnInvoice').classList.add('active-pulse');
+            }, 1200);
+        }
+
+        // TAHAP 5: AMBIL UANG & BUKA NOTA MEMO SINGKAT
+        function finishInvoice() {
+            if (game.step !== 4) return;
+            game.step = 5;
+
+            // Nada lagu koin kasir merdu tanda sukses
+            playSound(523, "sine", 0.08);
+            setTimeout(() => playSound(659, "sine", 0.08), 80);
+            setTimeout(() => playSound(987, "sine", 0.2), 160);
+
+            document.getElementById('btnInvoice').classList.remove('active-pulse');
+            document.getElementById('statusTask').innerText = "The shop is clean again. This is the touching letter left at the cashier.:";
+
+            const tulisanNotaPenuhMakna = `Thank you for still accepting me this far, Diez.
+
+            Thank you for being with me this far, no matter what storms we go through, thank you for always coming back, I really and always look forward to you.
+
+            Seeing you makes me always happy, Diez, I was very happy when I met you from the start, you are one of God's most beautiful and sweetest gifts. 
+
+            Typ /Attic in GROUPCHAT for next web ;].`;
+
+            document.getElementById('displayBay').style.display = 'none';
+            document.getElementById('scrollText').innerText = tulisanNotaPenuhMakna;
+            document.getElementById('letterScroll').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
